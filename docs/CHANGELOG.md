@@ -92,111 +92,206 @@ Jeder Eintrag dokumentiert soweit relevant:
 
 ---
 
-## [2026-05-22] Einführung Versionsinformationen
+## Unreleased
+
+Nächste geplante Änderungen werden hier gesammelt.
+
+---
+
+## [2026-11-24] BL-009 und BUG-004 – Ehrungen, Formularvalidierung und DEV-Deployment v1.3.0-SNAPSHOT
 
 ### Versionen
 
-| Komponente | Version          |
-| ---------- | ---------------- |
-| Frontend   | `1.0.0-SNAPSHOT` |
-| Backend    | `1.1.1-SNAPSHOT` |
+| Komponente      | Bisherige Version | Neue Version     |
+| --------------- | ----------------- | ---------------- |
+| Frontend (DEV)  | `1.2.3-SNAPSHOT`  | `1.3.0-SNAPSHOT` |
+| Backend (DEV)   | `1.2.1-SNAPSHOT`  | `1.3.0-SNAPSHOT` |
+| Frontend (PROD) | `1.2.3`           | Unverändert      |
+| Backend (PROD)  | `1.2.1`           | Unverändert      |
 
 ---
 
 ### Added
 
-Neue technische Versionsanzeige in der Anwendung.
+- BL-009: Verwaltung der Ehrungen eines Mitglieds in der webbasierten Mitgliederverwaltung.
+- Anzeige der zugeordneten Ehrungen einschließlich des optionalen Verleihungsdatums.
+- Anlegen, Bearbeiten und Löschen von Ehrungen.
+- Bereitstellung der Ehrungsarten aus der zugehörigen Fachtabelle.
+- Fachliche Validierung zur Verhinderung mehrfacher Zuordnungen derselben Ehrungsart zu einem Mitglied.
+- Hinweis bei zukünftigen Verleihungsdaten.
+- Rollenbasierte Berechtigungssteuerung: ADMIN und EDITOR mit Schreibberechtigung, VIEWER mit Leseberechtigung.
+- Automatisierte Backend-Integrations- und Frontend-Komponententests.
 
-Frontend zeigt:
+---
 
-- Frontend-Version
-- Backend-Version
+### Changed
 
-Backend stellt bereit:
+- Mitgliederdetailansicht um den Bereich „Ehrungen“ erweitert.
+- Ehrungsübersicht mit den Spalten „Ehrung“ und „Verliehen am“ entsprechend dem abgestimmten Bedienkonzept gestaltet.
+- Spaltenüberschriften werden nur bei vorhandenen Ehrungen angezeigt.
+- Fehlende Verleihungsdaten werden durch einen Gedankenstrich dargestellt.
+- Sortierung nach Verleihungsdatum absteigend, ohne Datum am Ende; bei identischem Datum nach ID der Ehrungsart aufsteigend.
+- Explizites Speichern beim Anlegen, AutoSave beim Bearbeiten und Bestätigungsdialog beim Löschen.
+- Backend und Frontend auf `1.3.0-SNAPSHOT` umgestellt.
 
-```http
-GET /api/system/info
-```
+---
 
-Beispiel:
+### Fixed
 
-```json
-{
-  "backendVersion": "1.1.1-SNAPSHOT"
-}
-```
+- BUG-004: Formularzustand bei der Mitgliedsneuanlage registerkartenübergreifend erhalten, auch bei vollständig geleerten Feldern.
+- Speicherfreigabe an die Validierung von Stammdaten, Kontakt und Mitgliedschaft gekoppelt; Tooltip mit Registerkarte, Feld und Fehlermeldung.
+- Unvollständige und kalendarisch ungültige Datumsangaben werden unterschiedlich behandelt; optionale leere Datumsfelder bleiben zulässig.
+- Vor der Mitgliedsanlage sind Ehrungen, Datenschutz und Chorkleidung deaktiviert; die vorhandenen Vorbelegungen bleiben änderbar.
+- Beschriftungen „Mitglied anlegen“ und „Ehrung anlegen“ sowie Anordnung von Abbrechen und Speichern vereinheitlicht.
+- Bei der ersten DEV-Abnahme scheiterte P11 (Mitglied anlegen): Das Frontend übermittelte das Geburtsdatum im deutschen Anzeigeformat statt im ISO-Format. Jackson konnte den Wert nicht als `LocalDate` deserialisieren. Die ergänzende Korrektur verwendet die gemeinsamen Payload-Funktionen auch bei der Neuanlage.
+- Optionale Datumswerte werden als ISO-Datum (`YYYY-MM-DD`) oder `null` übertragen; leere Geburtsdaten werden auch beim AutoSave als `null` gesendet. Die Formularwerte bleiben im deutschen Anzeigeformat bzw. leer.
+- P11 nach erneutem DEV-Deployment erfolgreich wiederholt; AutoSave und Bedienkonzept ebenfalls erfolgreich geprüft.
 
 ---
 
 ### Technical
 
-| Bereich  | Änderung                                 |
-| -------- | ---------------------------------------- |
-| Frontend | Version aus `package.json`               |
-| Frontend | Build Injection via Vite                 |
-| Frontend | `import.meta.env.VITE_APP_VERSION`       |
-| Frontend | Anzeige im `EnvironmentBadge`            |
-| Backend  | Spring Boot Build Metadata aktiviert     |
-| Backend  | `META-INF/build-info.properties` erzeugt |
-| Backend  | neuer System Endpoint                    |
-| Backend  | neuer Test `SystemInfoControllerTest`    |
+| Bereich        | Änderung                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend        | REST-API für mitgliedsbezogene Ehrungen unter `/api/members/{memberId}/honors`                                                                                |
+| Backend        | Lookup-Endpunkt `/api/lookups/honors`                                                                                                                         |
+| Backend        | Fachliche Validierung und rollenbasierte Zugriffskontrolle                                                                                                    |
+| Backend        | Optionales Verleihungsdatum als `LocalDate`                                                                                                                   |
+| Backend        | 41 BL-009-Integrationstests                                                                                                                                   |
+| Frontend       | Komponente `MemberHonorsSection`                                                                                                                              |
+| Frontend       | AutoSave mit 500 ms Verzögerung                                                                                                                               |
+| Frontend       | Responsives Spaltenlayout und Hinweis auf zukünftige Verleihungsdaten                                                                                         |
+| Datenbank      | Bestehende Tabellen `tblEhrungen` und `tblEhrungen_FT` weiterverwendet                                                                                        |
+| Kompatibilität | Gegenseitige Nutzung der Ehrungsdaten durch Access und Webanwendung geprüft                                                                                   |
+| Git Backend    | Laufzeitstand `a1d8d24`; ergänzende Tests und Dokumentation `ab01adc`, Merge `f71bcd6` (master, gepusht)                                                      |
+| Git Frontend   | Erstes Deployment `3ed51c3`; BUG-004-Korrektur `d0b6d24`, Merge `80939e4` (master, gepusht)                                                                   |
+| Frontend       | `validateMemberCreation.js` bündelt die vorhandenen Validatoren für die Speicherfreigabe                                                                      |
+| Frontend       | `CreateMemberPage.jsx` nutzt `createStammdatenPayload`, `createKontaktPayload` und `createMitgliedschaftPayload`; lokale Normalisierungen entfernt            |
+| Backend        | Acht zusätzliche Controller-Regressionstests für POST und PUT: ISO-Datum, null, Leerstring und fehlendes Geburtsdatum; kein produktiver Backend-Code geändert |
+| Deployment     | Feste DEV-Image-Tags und versionsbezogene Image-Tags                                                                                                          |
+| Infrastruktur  | Docker-Compose-Konfigurationen unverändert                                                                                                                    |
 
 ---
 
 ### Documentation
 
-| Dokument                               | Änderung                         |
-| -------------------------------------- | -------------------------------- |
-| Backend `README.md`                    | System Endpoint / Build Metadata |
-| Frontend `README.md`                   | Versionsanzeige                  |
-| `README_DEVELOPER.md`                  | technische Versionsinformationen |
-| `02-deployment.md`                     | Smoke Test Versionsprüfung       |
-| `04-architektur.md`                    | System API / Architektur         |
-| `05-troubleshooting-backup-restore.md` | Fehlerbild Versionsabweichung    |
+| Dokument / Bereich                           | Änderung                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| BL-009                                       | Fachliche Anforderungen, Bedienkonzept, technische Umsetzung und Testergebnisse dokumentiert     |
+| BL-009 / BL-010                              | Gemeinsame Datenbank-Bestandsaufnahme durchgeführt                                               |
+| BL-009                                       | Erforderliche Schemaangleichung der PROD-Datenbank dokumentiert                                  |
+| BL-009                                       | Ergebnisdokument v0.4 einschließlich DEV-Deployment und ergänzender BUG-004-Korrektur übernommen |
+| Frontend `README.md`                         | Ehrungsverwaltung und Entwicklungsstand dokumentiert                                             |
+| Frontend `README_DEVELOPER.md`               | Technische Umsetzung und Testumfang aktualisiert                                                 |
+| BUG-004                                      | Ergebnisdokument v0.3 einschließlich ergänzender Fehlerkorrektur und DEV-Abnahme übernommen      |
+| Frontend `README.md` / `README_DEVELOPER.md` | BUG-004, gemeinsame Payload-Funktionen und Teststand aktualisiert                                |
+| Backend `README.md` / Validierungskatalog    | Datumsübertragung und Regressionstests dokumentiert                                              |
+| `CHANGELOG.md`                               | Gemeinsames DEV-Deployment und ergänzende Fehlerkorrektur vom 24.11.2026 dokumentiert            |
+| BUG-005                                      | Fehlerbeschreibung v0.1 erstellt und in das Projektbacklog aufgenommen                           |
 
 ---
 
 ### Deployment Notes
 
-| Prüfung             | Erwartung          |
-| ------------------- | ------------------ |
-| Frontend erreichbar | Anwendung lädt     |
-| Login               | erfolgreich        |
-| Frontend-Version    | sichtbar / korrekt |
-| Backend-Version     | sichtbar / korrekt |
+| Prüfung / Maßnahme                       | Ergebnis                                                                    |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| Backend DEV `1.3.0-SNAPSHOT`             | Erfolgreich bereitgestellt                                                  |
+| Frontend DEV `1.3.0-SNAPSHOT`            | Erfolgreich bereitgestellt                                                  |
+| Backend-Build                            | 24.11.2026, 12:00:52                                                        |
+| Frontend-Build (erstes Deployment)       | 24.11.2026, 14:52:00                                                        |
+| Backend-Image-ID auf dem NAS             | `4c259efd335c`                                                              |
+| Frontend-Image-ID auf dem NAS            | Erstes Deployment `29056a0b4f45`; korrigierter Stand `9e95ada21aa4`         |
+| Frontend-Redeployment                    | 24.11.2026 abends; Container `ca1c62bc1eb7`, Image `9e95ada21aa4` bestätigt |
+| Frontend-Build nach Korrektur            | 24.11.2026 abends; Vite-Build erfolgreich, TAR-Export 20:30:10              |
+| Technischer Smoke-Test nach Redeployment | 10/10 erfolgreich                                                           |
+| BUG-004 DEV-Abnahme                      | 118/118 Prüfpunkte erfolgreich, einschließlich Wiederholungsprüfung P11     |
+| Frontend-Image-Architektur               | `linux/arm64`                                                               |
+| Nginx-Version                            | `1.31.10`                                                                   |
+| Docker-Compose-Konfigurationen           | Geprüft und unverändert                                                     |
+| Portainer-Redeployment                   | Erfolgreich                                                                 |
+| Systeminformationen                      | Beide Versionen und Umgebung DEV korrekt                                    |
+| Anmeldung und Mitgliederfunktionen       | Erfolgreich                                                                 |
+| BL-009-Funktionstest                     | Alle neun Prüfpunkte erfolgreich                                            |
+| Container-Protokolle                     | Keine relevanten Betriebsfehler festgestellt                                |
+| Backend-Healthchecks                     | Erfolgreich                                                                 |
+| Uptime Kuma                              | Alle Monitore in Ordnung                                                    |
+| Rollback-Sicherungen                     | Vorhanden                                                                   |
 
-Beispiel:
+Zusätzliche Hinweise:
 
-```text
-FE v1.0.0-SNAPSHOT | BE v1.1.1-SNAPSHOT
-```
+- Backend vor Frontend in DEV bereitgestellt.
+- Beide Komponenten verwenden weiterhin den festen Docker-Image-Tag `dev` und zusätzlich den versionsbezogenen Tag `1.3.0-SNAPSHOT`.
+- Die bisherigen versionsbezogenen DEV-Images bleiben erhalten.
+- Bisheriges Backend-JAR im zentralen NAS-Archiv gesichert: `/volume1/docker/build/archive/backend/mitglieder-backend-1.2.1-SNAPSHOT-dev-2026-11-24_12-05.jar`.
+- Bisheriges Frontend-DEV-Image im zentralen NAS-Archiv gesichert: `/volume1/docker/build/archive/frontend/emc-mitglieder-frontend-1.2.3-SNAPSHOT-dev-2026-11-24.tar`.
+- Die Wiederherstellung aus den archivierten Dateien wurde nicht praktisch getestet.
+- Unterschiedliche Größenangaben der Frontend-Docker-Images wurden nicht abschließend erklärt. Anwendungsdateien und Architektur wurden kontrolliert; bei den Funktionsprüfungen wurden keine Auswirkungen festgestellt.
+- Ergänzende BUG-004-Korrektur nur im DEV-Frontend erneut bereitgestellt; Backend-Laufzeitstand unverändert. Compose-Dateien unverändert, kein Re-pull.
+- Bisheriges DEV-Frontend-Image zusätzlich unter `1.3.0-SNAPSHOT-2026-11-24_15-05` gesichert; zentrales Archiv: `/volume1/docker/build/archive/frontend/emc-mitglieder-frontend-1.3.0-SNAPSHOT-dev-2026-11-24_15-05.tar`.
+- SHA-256 des zentralen Archivs: `11f98221d338fd8480253c766f7e15eab84cc7782d99026033f28b4917fbdebd`.
+- Neues Übertragungsarchiv lokal und NAS mit identischer SHA-256-Prüfsumme `50b2dda597f8f89b46f9ad8121d01735eaab63422f6773a5a2e096b4fdee5a10`; bisheriges Übertragungsarchiv mit Zeitstempel erhalten.
+- Abweichende lokale und NAS-Image-IDs nicht abschließend erklärt; Tag-Zuordnung und laufendes NAS-Image geprüft.
+- Kein PROD-Deployment durchgeführt.
+- DEV wird zunächst im laufenden Betrieb beobachtet.
 
 ---
 
 ### Tests
 
-| Bereich        | Kommando            |
-| -------------- | ------------------- |
-| Backend Tests  | `mvn test`          |
-| Backend Build  | `mvn clean package` |
-| Frontend Tests | `npm test`          |
-| Frontend Build | `npm run build`     |
+| Bereich                                   | Ergebnis                                                                                                                                                                                       |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Backend `mvn clean verify`                | Erstes Deployment: 162/162; nach Ergänzung 170/170 in 29 Testklassen ohne Fehler, Fehlschläge oder übersprungene Tests; abschließendes `BUILD SUCCESS` des letzten Gesamtlaufs nicht vorgelegt |
+| BL-009 Backend-Integrationstests          | 41 von 41 erfolgreich, in Gesamttestsuite enthalten                                                                                                                                            |
+| Frontend Vitest                           | Erstes Deployment: 112/112 in 14 Dateien; korrigierter master: 118/118 in 15 Dateien                                                                                                           |
+| BUG-004 Regressionstests                  | Sechs zusätzliche Frontend-Komponententests und acht Backend-Controller-Tests (in den Gesamtsummen enthalten)                                                                                  |
+| Lokale Funktionsprüfung gegen DEV-Backend | L01–L05 erfolgreich; L06 durch diese Fälle abgedeckt; L07 direkte SQL-Prüfung erfolgreich                                                                                                      |
+| BUG-004 fachliche DEV-Abnahme             | 118/118; P01–P10 vor der ergänzenden Korrektur, P11–P13 nach Redeployment                                                                                                                      |
+| ESLint                                    | `npm run lint` bricht vor der Quellcodeprüfung wegen inkompatibler Konfiguration ab; separat offen                                                                                             |
+| Frontend `npm run build`                  | Erfolgreich                                                                                                                                                                                    |
+| Docker-Build Backend                      | Erfolgreich                                                                                                                                                                                    |
+| Docker-Build Frontend ARM64               | Erfolgreich                                                                                                                                                                                    |
+| Access-Kompatibilität                     | In beide Richtungen erfolgreich geprüft                                                                                                                                                        |
+| DEV-Anmeldung und Mitgliederfunktionen    | Erfolgreich                                                                                                                                                                                    |
+| DEV-Funktionstest BL-009                  | 9 von 9 Prüfpunkten erfolgreich                                                                                                                                                                |
+| DEV-Versionsprüfung                       | Erfolgreich                                                                                                                                                                                    |
+| DEV-Monitoring                            | Erfolgreich                                                                                                                                                                                    |
 
 ---
 
 ### Datenbank
 
-| Thema          | Status |
-| -------------- | ------ |
-| Schemaänderung | Nein   |
-| Datenmigration | Nein   |
-| manuelles SQL  | Nein   |
+| Thema                              | Status     |
+| ---------------------------------- | ---------- |
+| Schemaänderung beim DEV-Deployment | Nein       |
+| Datenmigration beim DEV-Deployment | Nein       |
+| Manuelles SQL beim DEV-Deployment  | Nein       |
+| Schemaangleichung PROD             | Ausstehend |
+
+Hinweise:
+
+- Die Datenbankschemata von DEV und TEST entsprechen bereits den fachlichen Anforderungen von BL-009.
+- In DEV und TEST ist `tblEhrungen.IDEhrungen` als `NOT NULL` definiert.
+- Der Unique Constraint `uq_mitglied_ehrung` verhindert mehrfache Zuordnungen derselben Ehrungsart zu einem Mitglied.
+- Das PROD-Datenbankschema weicht in diesen Punkten noch ab.
+- Die erforderliche Schemaangleichung wurde gesondert dokumentiert und muss vor dem späteren PROD-Deployment durchgeführt werden.
+- Die Bestandsaufnahme der PROD-Daten ergab keine fehlenden Ehrungsart-Zuordnungen und keine mehrfachen Zuordnungen derselben Ehrungsart zu einem Mitglied.
+- Die vorgesehenen SQL-Anweisungen zur Schemaangleichung und zum Rollback wurden noch nicht praktisch getestet.
+- Die PROD-Datenbank blieb beim heutigen Deployment unverändert.
+- BUG-004 erforderte keine Schemaänderung oder Migration. Direkte lesende SQL-Prüfung in DEV bestätigte SQL `NULL` für leere optionale Datumswerte; Testmitglieder verbleiben in DEV.
 
 ---
 
-## Unreleased
+### Offene Folgepunkte
 
-Nächste geplante Änderungen werden hier gesammelt.
+- Beobachtung der DEV-Umgebung im laufenden Betrieb.
+- BUG-005 – ESLint-Konfigurationsfehler separat bearbeiten: `reactHooks.configs.flat.recommended` ist mit installiertem `eslint-plugin-react-hooks` 5.2.0 nicht verfügbar. Die Paketumstellung vom 15.05.2026 ist ein nachvollziehbarer Anhaltspunkt für den Ursprung; der genaue Beginn der Nichtausführbarkeit ist nicht nachgewiesen.
+- Entwicklungsregel: Wird dieselbe fachliche Datenstruktur über unterschiedliche Bedien- oder Speicherwege an das Backend übertragen, ist eine gemeinsame Payload-Funktion zu verwenden. Die Aufbereitung technischer Datenformate erfolgt getrennt vom Formularzustand und der Formularvalidierung.
+- Praktische Wiederherstellungsprüfung der Image-Archive weiterhin offen.
+- Kontrollierte Schemaangleichung der PROD-Datenbank vor der Produktivsetzung.
+- Entscheidung über Zeitpunkt und Umfang des späteren PROD-Releases.
+- BL-010 (Funktionen) bleibt eine eigenständige Anforderung.
+- BUG-002 bleibt zurückgestellt und ist nicht Bestandteil dieses Deployments.
+- BL-009 und BUG-004 verbleiben bis zur abschließenden PROD-Bereitstellung im Backlog-Status „In Arbeit“.
 
 ---
 
@@ -204,11 +299,11 @@ Nächste geplante Änderungen werden hier gesammelt.
 
 ### Versionen
 
-| Komponente | Version |
-| ---------- | ------- |
-| Frontend (PROD) | `1.2.3` (unverändert) |
-| Backend (PROD) | `1.2.1` (unverändert) |
-| Testwerkzeug Vitest | `3.2.7` → `4.1.12` |
+| Komponente          | Version               |
+| ------------------- | --------------------- |
+| Frontend (PROD)     | `1.2.3` (unverändert) |
+| Backend (PROD)      | `1.2.1` (unverändert) |
+| Testwerkzeug Vitest | `3.2.7` → `4.1.12`    |
 
 ---
 
@@ -229,14 +324,14 @@ Nächste geplante Änderungen werden hier gesammelt.
 
 ### Technical
 
-| Bereich | Ergebnis |
-| ------- | -------- |
-| Git-Branch | `fix/frontend-vitest-security` |
-| Änderungs-Commit | `8f2add6` |
-| Merge-Commit nach `master` | `d24483b` |
-| Frontend-Tests | 7 Testdateien, 65 von 65 Tests erfolgreich mit Vitest `4.1.12` |
-| Frontend-Produktionsbuild | `npm run build` erfolgreich mit Vite `6.4.6` |
-| Sicherheitsprüfung | `npm audit`: 0 Schwachstellen |
+| Bereich                    | Ergebnis                                                       |
+| -------------------------- | -------------------------------------------------------------- |
+| Git-Branch                 | `fix/frontend-vitest-security`                                 |
+| Änderungs-Commit           | `8f2add6`                                                      |
+| Merge-Commit nach `master` | `d24483b`                                                      |
+| Frontend-Tests             | 7 Testdateien, 65 von 65 Tests erfolgreich mit Vitest `4.1.12` |
+| Frontend-Produktionsbuild  | `npm run build` erfolgreich mit Vite `6.4.6`                   |
+| Sicherheitsprüfung         | `npm audit`: 0 Schwachstellen                                  |
 
 ---
 
@@ -253,9 +348,9 @@ Nächste geplante Änderungen werden hier gesammelt.
 
 ### Versionen
 
-| Komponente | Version |
-| ---------- | ------- |
-| Frontend   | `1.2.3` |
+| Komponente | Version               |
+| ---------- | --------------------- |
+| Frontend   | `1.2.3`               |
 | Backend    | `1.2.1` (unverändert) |
 
 ---
@@ -277,38 +372,38 @@ Nächste geplante Änderungen werden hier gesammelt.
 
 ### Technical
 
-| Bereich | Änderung |
-| ------- | -------- |
+| Bereich          | Änderung                                                                  |
+| ---------------- | ------------------------------------------------------------------------- |
 | Frontend / Nginx | `Cache-Control: no-cache` für `/index.html`; SPA-Routenbehandlung geprüft |
-| Frontend | Abhängigkeiten aktualisiert; 65 Vitest-Tests erfolgreich |
-| Deployment | ARM64-Image `emc-mitglieder-frontend:1.2.3`, fester PROD-Tag `:prod` |
-| Git | Release-Commit `e1991a3`, annotierter Tag `v1.2.3` |
-| Backend | Keine Änderung; PROD bleibt auf `1.2.1` |
+| Frontend         | Abhängigkeiten aktualisiert; 65 Vitest-Tests erfolgreich                  |
+| Deployment       | ARM64-Image `emc-mitglieder-frontend:1.2.3`, fester PROD-Tag `:prod`      |
+| Git              | Release-Commit `e1991a3`, annotierter Tag `v1.2.3`                        |
+| Backend          | Keine Änderung; PROD bleibt auf `1.2.1`                                   |
 
 ---
 
 ### Documentation
 
-| Dokument / Bereich | Änderung |
-| ------------------ | -------- |
-| `05-Anforderungen/BUG-003/BUG-003-frontend-browser-cache.md` | Fehlerkorrektur abgeschlossen am 12.11.2026 |
-| `05-Anforderungen/BUG-003/frontend-1.2.3-SNAPSHOT-dev-deployment-ergebnis.md` | DEV-Deployment vom 09.11.2026 dokumentiert |
-| `05-Anforderungen/BUG-003/BUG-003-prod-deployment-ergebnis.md` | PROD-Deployment vom 12.11.2026 dokumentiert |
-| `02-Projekt/02.30-backlog.md` | BUG-003 nach „Abgeschlossen“ verschoben |
+| Dokument / Bereich                                                            | Änderung                                    |
+| ----------------------------------------------------------------------------- | ------------------------------------------- |
+| `05-Anforderungen/BUG-003/BUG-003-frontend-browser-cache.md`                  | Fehlerkorrektur abgeschlossen am 12.11.2026 |
+| `05-Anforderungen/BUG-003/frontend-1.2.3-SNAPSHOT-dev-deployment-ergebnis.md` | DEV-Deployment vom 09.11.2026 dokumentiert  |
+| `05-Anforderungen/BUG-003/BUG-003-prod-deployment-ergebnis.md`                | PROD-Deployment vom 12.11.2026 dokumentiert |
+| `02-Projekt/02.30-backlog.md`                                                 | BUG-003 nach „Abgeschlossen“ verschoben     |
 
 ---
 
 ### Deployment Notes
 
-| Prüfung / Maßnahme | Ergebnis |
-| ----------------- | -------- |
-| Frontend PROD `1.2.3` | Erfolgreich bereitgestellt am 12.11.2026 |
-| Frontend-Build | 12.11.2026, 14:24:03 |
-| Container `emc-mitglieder-frontend-prod` | Running; neues Image bestätigt |
-| Anmeldung / Backend-Verbindung | Erfolgreich |
-| Mitgliederverzeichnis und Geburtstagsliste | Erfolgreich geprüft |
-| HTTP-Header für `/index.html` | `200 OK`, `Cache-Control: no-cache` |
-| Rollback-Sicherung | `emc-mitglieder-frontend:rollback-prod-1.2.1` vorhanden |
+| Prüfung / Maßnahme                         | Ergebnis                                                |
+| ------------------------------------------ | ------------------------------------------------------- |
+| Frontend PROD `1.2.3`                      | Erfolgreich bereitgestellt am 12.11.2026                |
+| Frontend-Build                             | 12.11.2026, 14:24:03                                    |
+| Container `emc-mitglieder-frontend-prod`   | Running; neues Image bestätigt                          |
+| Anmeldung / Backend-Verbindung             | Erfolgreich                                             |
+| Mitgliederverzeichnis und Geburtstagsliste | Erfolgreich geprüft                                     |
+| HTTP-Header für `/index.html`              | `200 OK`, `Cache-Control: no-cache`                     |
+| Rollback-Sicherung                         | `emc-mitglieder-frontend:rollback-prod-1.2.1` vorhanden |
 
 Zusätzliche Hinweise:
 
@@ -321,24 +416,24 @@ Zusätzliche Hinweise:
 
 ### Tests
 
-| Bereich | Ergebnis |
-| ------- | -------- |
-| Frontend-Unit-Tests | 65 von 65 erfolgreich |
-| Frontend-Build | Erfolgreich |
-| `npm audit --omit=dev` | 0 Schwachstellen |
-| Docker-Build ARM64 / `nginx -t` | Erfolgreich |
-| PROD-Funktions- und Versionsprüfungen | Erfolgreich |
-| PROD-Cache-Control-Prüfung | Erfolgreich |
+| Bereich                               | Ergebnis              |
+| ------------------------------------- | --------------------- |
+| Frontend-Unit-Tests                   | 65 von 65 erfolgreich |
+| Frontend-Build                        | Erfolgreich           |
+| `npm audit --omit=dev`                | 0 Schwachstellen      |
+| Docker-Build ARM64 / `nginx -t`       | Erfolgreich           |
+| PROD-Funktions- und Versionsprüfungen | Erfolgreich           |
+| PROD-Cache-Control-Prüfung            | Erfolgreich           |
 
 ---
 
 ### Datenbank
 
-| Thema | Status |
-| ----- | ------ |
-| Schemaänderung | Nein |
-| Datenmigration | Nein |
-| manuelles SQL | Nein |
+| Thema          | Status |
+| -------------- | ------ |
+| Schemaänderung | Nein   |
+| Datenmigration | Nein   |
+| manuelles SQL  | Nein   |
 
 ---
 
@@ -372,36 +467,36 @@ Zusätzliche Hinweise:
 
 ### Technical
 
-| Bereich | Änderung |
-| ------- | -------- |
-| Frontend | Gemeinsamer Abruf der Backend-Systeminformationen für Kopfzeile und Info-Dialog; Aktualisierung beim Öffnen des Dialogs |
-| Frontend | Frontend-Build-Zeitpunkt über Vite bereitgestellt; vorhandener Anmeldekontext für Benutzername und Rolle genutzt |
-| Backend | BL-027: Fachliche Datumsfelder auf `LocalDate` harmonisiert; BL-019 nutzt den vorhandenen Endpunkt `/api/system/info` ohne zusätzlichen Backend-Endpunkt |
-| Datenbank | BL-027: Kontrollierte Schemaumstellung der 14 festgelegten Felder in TEST, DEV und PROD |
-| Deployment | Backend und Frontend als Release `1.2.1` in PROD bereitgestellt |
+| Bereich    | Änderung                                                                                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend   | Gemeinsamer Abruf der Backend-Systeminformationen für Kopfzeile und Info-Dialog; Aktualisierung beim Öffnen des Dialogs                                  |
+| Frontend   | Frontend-Build-Zeitpunkt über Vite bereitgestellt; vorhandener Anmeldekontext für Benutzername und Rolle genutzt                                         |
+| Backend    | BL-027: Fachliche Datumsfelder auf `LocalDate` harmonisiert; BL-019 nutzt den vorhandenen Endpunkt `/api/system/info` ohne zusätzlichen Backend-Endpunkt |
+| Datenbank  | BL-027: Kontrollierte Schemaumstellung der 14 festgelegten Felder in TEST, DEV und PROD                                                                  |
+| Deployment | Backend und Frontend als Release `1.2.1` in PROD bereitgestellt                                                                                          |
 
 ---
 
 ### Documentation
 
-| Dokument / Bereich | Änderung |
-| ------------------ | -------- |
-| BL-019 | Anforderungsdokument v0.4 und Ergebnisdokument v0.2 abgeschlossen |
-| BL-027 | Anforderungs- und Migrationsdokumentation sowie Ergebnisdokument v0.3 abgeschlossen |
-| `02.30-backlog.md` | BL-019 und BL-027 auf „Abgeschlossen am 04.11.2026“ gesetzt |
-| BL-026 | Erneute Prüfung der Kopierfunktion nach der HTTPS-Einführung als Abnahmekriterium aufgenommen |
+| Dokument / Bereich | Änderung                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| BL-019             | Anforderungsdokument v0.4 und Ergebnisdokument v0.2 abgeschlossen                             |
+| BL-027             | Anforderungs- und Migrationsdokumentation sowie Ergebnisdokument v0.3 abgeschlossen           |
+| `02.30-backlog.md` | BL-019 und BL-027 auf „Abgeschlossen am 04.11.2026“ gesetzt                                   |
+| BL-026             | Erneute Prüfung der Kopierfunktion nach der HTTPS-Einführung als Abnahmekriterium aufgenommen |
 
 ---
 
 ### Deployment Notes
 
-| Prüfung / Maßnahme | Ergebnis |
-| ----------------- | -------- |
-| Backend und Frontend PROD `1.2.1` | Erfolgreich bereitgestellt |
-| MariaDB-PROD-Sicherung vor BL-027-Migration | Erstellt |
-| BL-027-Schemaumstellung in PROD | Erfolgreich geprüft |
-| Access-Kompatibilität nach Datumsumstellung | Geprüft |
-| Backend-Healthchecks / Uptime Kuma | Erfolgreich / grün |
+| Prüfung / Maßnahme                          | Ergebnis                   |
+| ------------------------------------------- | -------------------------- |
+| Backend und Frontend PROD `1.2.1`           | Erfolgreich bereitgestellt |
+| MariaDB-PROD-Sicherung vor BL-027-Migration | Erstellt                   |
+| BL-027-Schemaumstellung in PROD             | Erfolgreich geprüft        |
+| Access-Kompatibilität nach Datumsumstellung | Geprüft                    |
+| Backend-Healthchecks / Uptime Kuma          | Erfolgreich / grün         |
 
 Zusätzliche Hinweise:
 
@@ -415,352 +510,28 @@ Zusätzliche Hinweise:
 
 ### Tests
 
-| Bereich | Ergebnis |
-| ------- | -------- |
-| Backend-Tests | 99 erfolgreich |
-| Frontend-Tests | 65 erfolgreich |
-| Frontend-Build | Erfolgreich |
+| Bereich                               | Ergebnis                             |
+| ------------------------------------- | ------------------------------------ |
+| Backend-Tests                         | 99 erfolgreich                       |
+| Frontend-Tests                        | 65 erfolgreich                       |
+| Frontend-Build                        | Erfolgreich                          |
 | PROD-Funktions- und Versionsprüfungen | Erfolgreich im dokumentierten Umfang |
-| BL-019-Kopierfunktion unter HTTPS | Ausstehend (BL-026) |
+| BL-019-Kopierfunktion unter HTTPS     | Ausstehend (BL-026)                  |
 
 ---
 
 ### Datenbank
 
-| Thema | Status |
-| ----- | ------ |
+| Thema          | Status                                                                  |
+| -------------- | ----------------------------------------------------------------------- |
 | Schemaänderung | Ja – 14 fachliche Datumsfelder in sieben Tabellen (`DATETIME` → `DATE`) |
-| Datenmigration | Ja – Typumstellung der vorhandenen Datumswerte |
-| Manuelles SQL | Ja – kontrollierte Umstellung im Rahmen von BL-027 |
+| Datenmigration | Ja – Typumstellung der vorhandenen Datumswerte                          |
+| Manuelles SQL  | Ja – kontrollierte Umstellung im Rahmen von BL-027                      |
 
 Hinweise:
 
 - TEST, DEV und PROD wurden entsprechend dem BL-027-Migrationsvorgehen geprüft.
 - Die vorhandenen Daten und die Access-Anbindung wurden nach der Umstellung kontrolliert.
-
----
-
-## [2026-05-25] Backend Testarchitektur abgeschlossen / Projektdokumentation konsolidiert
-
-### Versionen
-
-| Komponente | Version          |
-| ---------- | ---------------- |
-| Frontend   | `1.0.0-SNAPSHOT` |
-| Backend    | `1.1.1-SNAPSHOT` |
-
----
-
-### Added
-
-- dedizierter technischer Test-Datenbankbenutzer für Backend Integration Tests
-- vollständige Backend Integration Test-Infrastruktur
-- standardisierte DEV / TEST / PROD Datenbanktrennung in der Projektdokumentation
-- neues Infrastruktur-Backlog für MariaDB Benutzer- und Rechtebereinigung
-
----
-
-### Changed
-
-- Backend Teststrategie von Planungsstand auf umgesetzten Zustand aktualisiert
-- Projekt-Dokumentation auf aktuellen Architektur- und Betriebsstand konsolidiert
-- Release-Prozess um verpflichtende Dokumentationspflege vor Merge / Deployment ergänzt
-- Projektbacklog bereinigt und auf aktive Themen fokussiert
-
----
-
-### Technical
-
-| Bereich             | Änderung                                                                     |
-| ------------------- | ---------------------------------------------------------------------------- |
-| Backend             | Integration-Testarchitektur produktionsnah mit echter MariaDB Test-Datenbank |
-| Backend             | dedizierter Test-DB Benutzer `emc_backend_test_rw`                           |
-| Backend             | vollständige Backend Testsuite erfolgreich validiert                         |
-| Infrastruktur       | DEV Deployment erfolgreich validiert                                         |
-| Infrastruktur       | Betriebs-/Recovery-Dokumentation konsolidiert                                |
-| Projektorganisation | verbindliche Doku-Pflege vor Merge etabliert                                 |
-
----
-
-### Documentation
-
-| Dokument                               | Änderung                                                                       |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `README.md`                            | Dokumentstruktur / Projektbeschreibung aktualisiert                            |
-| `01-installation-betrieb.md`           | DEV / TEST / PROD Modell, Sicherheits- und Betriebsstand aktualisiert          |
-| `02-deployment.md`                     | Release-Prozess / Deployment-Ablauf aktualisiert                               |
-| `04-architektur.md`                    | Teststrategie, Security, Datenbankmodell, Infrastruktur-Hardening aktualisiert |
-| `05-troubleshooting-backup-restore.md` | Betriebs- und Recovery-Konsistenz aktualisiert                                 |
-| `06-projektbacklog.md`                 | Backlog konsolidiert / neue Infrastruktur-Themen ergänzt                       |
-
----
-
-### Deployment Notes
-
-| Prüfung              | Erwartung          |
-| -------------------- | ------------------ |
-| DEV Deployment       | erfolgreich        |
-| Login                | erfolgreich        |
-| Mitgliederfunktionen | funktionsfähig     |
-| Monitoring           | unverändert stabil |
-
-Hinweise:
-
-- kein PROD Deployment durchgeführt
-- keine Runtime-/Funktionsänderung
-- kein Software-Versionssprung erforderlich
-
----
-
-### Tests
-
-| Bereich                    | Kommando               |
-| -------------------------- | ---------------------- |
-| Backend Tests              | `mvn test`             |
-| Backend Integration Tests  | erfolgreich            |
-| Backend Gesamttestsuite    | `66 Tests erfolgreich` |
-| DEV Deployment Validierung | erfolgreich            |
-
----
-
-### Datenbank
-
-| Thema          | Status |
-| -------------- | ------ |
-| Schemaänderung | Nein   |
-| Datenmigration | Nein   |
-| manuelles SQL  | Ja     |
-
-Hinweise:
-
-- dedizierter Test-Datenbankbenutzer angelegt
-- keine Änderungen an PROD-Daten
-
----
-
-## [2026-06-12] Backend Healthchecks und Runtime-Umgebungserkennung
-
-### Versionen
-
-| Komponente | Version          |
-| ---------- | ---------------- |
-| Frontend   | `1.0.0-SNAPSHOT` |
-| Backend    | `1.1.2`          |
-
----
-
-### Added
-
-- Spring Boot Actuator integriert
-- Health Endpoint `/actuator/health`
-- Liveness Endpoint `/actuator/health/liveness`
-- Readiness Endpoint `/actuator/health/readiness`
-- Build-Zeitpunkt in Systeminformationen aufgenommen
-- Runtime-Umgebungserkennung über Spring Profiles
-- Erweiterte Backend-Systeminformationen über `/api/system/info`
-
----
-
-### Changed
-
-- Backend-Monitoring auf Actuator-basierte Healthchecks erweitert
-- Deployment-Prozess um Healthcheck- und Environment-Prüfungen ergänzt
-- DEV- und PROD-Umgebungen verwenden explizite Spring-Profile
-- SystemInfo-Endpunkt liefert zusätzliche Betriebsinformationen
-
----
-
-### Technical
-
-| Bereich       | Änderung                                                                   |
-| ------------- | -------------------------------------------------------------------------- |
-| Backend       | Spring Boot Actuator aktiviert                                             |
-| Backend       | Health-, Liveness- und Readiness-Probes eingeführt                         |
-| Backend       | Datenbankverfügbarkeit in Readiness integriert                             |
-| Backend       | Build-Time über Build Metadata verfügbar                                   |
-| Backend       | Environment-Erkennung über `SPRING_PROFILES_ACTIVE`                        |
-| Backend       | `/api/system/info` erweitert um Environment, aktive Profile und Build-Zeit |
-| Backend       | Security-Konfiguration für öffentliche Health-Endpunkte angepasst          |
-| Backend       | zusätzliche Controller-Tests ergänzt                                       |
-| Infrastruktur | Uptime Kuma Monitoring für DEV und PROD erweitert                          |
-| Infrastruktur | Backend-Monitoring auf Actuator-Healthchecks umgestellt                    |
-
----
-
-### Documentation
-
-| Dokument                        | Änderung                                                 |
-| ------------------------------- | -------------------------------------------------------- |
-| `README.md`                     | Backend Healthchecks und SystemInfo dokumentiert         |
-| `02-deployment.md`              | Healthchecks, Environment-Prüfung und Monitoring ergänzt |
-| EMC-INFRA `stack-inventory.md`  | DEV/PROD Health- und Readiness-Monitoring dokumentiert   |
-| EMC-INFRA `infra-governance.md` | Actuator-Monitoring als Betriebsstandard ergänzt         |
-
----
-
-### Deployment Notes
-
-| Prüfung                      | Erwartung            |
-| ---------------------------- | -------------------- |
-| `/actuator/health`           | HTTP 200 / Status UP |
-| `/actuator/health/readiness` | HTTP 200 / Status UP |
-| Backend-Version              | korrekt              |
-| Environment DEV              | `DEV`                |
-| Environment PROD             | `PROD`               |
-| Uptime Kuma Health           | UP                   |
-| Uptime Kuma Readiness        | UP                   |
-
-Zusätzliche Hinweise:
-
-- Für DEV ist `SPRING_PROFILES_ACTIVE=dev` erforderlich.
-- Für PROD ist `SPRING_PROFILES_ACTIVE=prod` erforderlich.
-- Bei Portainer-Stacks müssen neue Environment-Variablen zusätzlich in den Stack-Variablen gepflegt werden.
-- Health- und Readiness-Endpunkte sind bewusst ohne Authentifizierung erreichbar.
-
----
-
-### Tests
-
-| Bereich                     | Kommando               |
-| --------------------------- | ---------------------- |
-| Backend Tests               | `mvn test`             |
-| Backend Build               | `mvn clean package`    |
-| Backend Gesamttestsuite     | `69 Tests erfolgreich` |
-| DEV Deployment Validierung  | erfolgreich            |
-| PROD Deployment Validierung | erfolgreich            |
-| Healthchecks                | erfolgreich            |
-| Monitoring Validierung      | erfolgreich            |
-
----
-
-### Datenbank
-
-| Thema          | Status |
-| -------------- | ------ |
-| Schemaänderung | Nein   |
-| Datenmigration | Nein   |
-| manuelles SQL  | Nein   |
-
-Hinweise:
-
-- Keine Änderungen am Datenbankschema.
-- Readiness berücksichtigt die Erreichbarkeit der MariaDB-Datenbank.
-
-### Offene Folgepunkte
-
-- Frontend-Anforderung zur Anzeige der Backend-Laufzeitumgebung (`LOCAL` / `DEV` / `PROD`) aus `/api/system/info` in das Projektbacklog aufnehmen.
-
----
-
-## [2026-06-19] Security Hardening und Session-Governance
-
-### Versionen
-
-| Komponente | Version          |
-| ---------- | ---------------- |
-| Frontend   | `1.1.1-SNAPSHOT` |
-| Backend    | `1.1.3-SNAPSHOT` |
-
----
-
-### Added
-
-- Schutz gegen Deaktivierung des letzten aktiven ADMIN-Benutzers
-- Schutz gegen Herabstufung des letzten aktiven ADMIN-Benutzers
-- Service-Tests für die Benutzerverwaltungslogik
-- Session Timeout Konfiguration
-- PROD-spezifische Cookie-Sicherheitskonfiguration über Spring Profile
-
----
-
-### Changed
-
-- generische technische Fehler werden gegenüber Clients neutral beantwortet
-- fachliche HTTP-Fehler werden mit Statuscode und fachlicher Fehlermeldung zurückgegeben
-- Session- und Cookie-Governance explizit konfiguriert und dokumentiert
-- Backend-Dokumentation auf aktuellen Sicherheitsstand aktualisiert
-
----
-
-### Fixed
-
-- ResponseStatusException wird nicht mehr als unerwarteter technischer Fehler behandelt
-- fachliche Konflikte (z. B. letzter ADMIN) werden korrekt als HTTP 409 zurückgegeben
-
----
-
-### Technical
-
-| Bereich | Änderung                                                   |
-| ------- | ---------------------------------------------------------- |
-| Backend | Schutzlogik für letzten aktiven ADMIN implementiert        |
-| Backend | UserRepository um ADMIN-Prüfungen erweitert                |
-| Backend | AdminUserService um Sicherheitsprüfungen erweitert         |
-| Backend | ResponseStatusException Handler ergänzt                    |
-| Backend | generische Fehlerausgabe gehärtet                          |
-| Backend | Session Timeout auf 30 Minuten konfiguriert                |
-| Backend | Cookie-Konfiguration mit HttpOnly und SameSite=Lax ergänzt |
-| Backend | `Secure=true` im PROD-Profil eingeführt                    |
-| Backend | neuer Test `AdminUserServiceTest`                          |
-| Backend | Testsuite auf 73 Tests erweitert                           |
-
----
-
-### Documentation
-
-| Dokument    | Änderung                                                                 |
-| ----------- | ------------------------------------------------------------------------ |
-| `README.md` | Security Hardening, Session-Governance und Fehlerbehandlung dokumentiert |
-| `README.md` | Flyway-Nutzungsstatus dokumentiert                                       |
-| `README.md` | Testumfang und Teststand aktualisiert                                    |
-
----
-
-### Deployment Notes
-
-| Prüfung              | Erwartung                  |
-| -------------------- | -------------------------- |
-| DEV Deployment       | erfolgreich                |
-| Login                | erfolgreich                |
-| Benutzerverwaltung   | funktionsfähig             |
-| letzter ADMIN Schutz | aktiv                      |
-| Systeminformationen  | korrekt                    |
-| Healthchecks         | unverändert funktionsfähig |
-
-Zusätzliche Hinweise:
-
-- DEV Deployment erfolgreich validiert.
-- Der Schutz des letzten aktiven ADMIN wurde fachlich im Frontend geprüft.
-- Fachliche Konflikte werden korrekt als HTTP 409 zurückgegeben.
-- Keine Änderungen an Docker-Compose oder Infrastruktur erforderlich.
-
----
-
-### Tests
-
-| Bereich                        | Kommando               |
-| ------------------------------ | ---------------------- |
-| Backend Tests                  | `mvn test`             |
-| Backend Build                  | `mvn clean package`    |
-| Backend Gesamttestsuite        | `73 Tests erfolgreich` |
-| DEV Deployment Validierung     | erfolgreich            |
-| Security Hardening Validierung | erfolgreich            |
-
----
-
-### Datenbank
-
-| Thema          | Status |
-| -------------- | ------ |
-| Schemaänderung | Nein   |
-| Datenmigration | Nein   |
-| manuelles SQL  | Nein   |
-
-Hinweise:
-
-- Keine Änderungen am Datenbankschema.
-- Keine Migrationen erforderlich.
-- Bestehende Benutzerdaten bleiben unverändert.
 
 ---
 
@@ -879,6 +650,432 @@ Hinweise:
 
 - Vor der Produktivsetzung wurde der erfolgreiche PROD-Datenbank-Backup-Lauf kontrolliert.
 - Eine Datenbankmigration war im dokumentierten Deployment-Ablauf nicht erforderlich.
+
+---
+
+## [2026-06-19] Security Hardening und Session-Governance
+
+### Versionen
+
+| Komponente | Version          |
+| ---------- | ---------------- |
+| Frontend   | `1.1.1-SNAPSHOT` |
+| Backend    | `1.1.3-SNAPSHOT` |
+
+---
+
+### Added
+
+- Schutz gegen Deaktivierung des letzten aktiven ADMIN-Benutzers
+- Schutz gegen Herabstufung des letzten aktiven ADMIN-Benutzers
+- Service-Tests für die Benutzerverwaltungslogik
+- Session Timeout Konfiguration
+- PROD-spezifische Cookie-Sicherheitskonfiguration über Spring Profile
+
+---
+
+### Changed
+
+- generische technische Fehler werden gegenüber Clients neutral beantwortet
+- fachliche HTTP-Fehler werden mit Statuscode und fachlicher Fehlermeldung zurückgegeben
+- Session- und Cookie-Governance explizit konfiguriert und dokumentiert
+- Backend-Dokumentation auf aktuellen Sicherheitsstand aktualisiert
+
+---
+
+### Fixed
+
+- ResponseStatusException wird nicht mehr als unerwarteter technischer Fehler behandelt
+- fachliche Konflikte (z. B. letzter ADMIN) werden korrekt als HTTP 409 zurückgegeben
+
+---
+
+### Technical
+
+| Bereich | Änderung                                                   |
+| ------- | ---------------------------------------------------------- |
+| Backend | Schutzlogik für letzten aktiven ADMIN implementiert        |
+| Backend | UserRepository um ADMIN-Prüfungen erweitert                |
+| Backend | AdminUserService um Sicherheitsprüfungen erweitert         |
+| Backend | ResponseStatusException Handler ergänzt                    |
+| Backend | generische Fehlerausgabe gehärtet                          |
+| Backend | Session Timeout auf 30 Minuten konfiguriert                |
+| Backend | Cookie-Konfiguration mit HttpOnly und SameSite=Lax ergänzt |
+| Backend | `Secure=true` im PROD-Profil eingeführt                    |
+| Backend | neuer Test `AdminUserServiceTest`                          |
+| Backend | Testsuite auf 73 Tests erweitert                           |
+
+---
+
+### Documentation
+
+| Dokument    | Änderung                                                                 |
+| ----------- | ------------------------------------------------------------------------ |
+| `README.md` | Security Hardening, Session-Governance und Fehlerbehandlung dokumentiert |
+| `README.md` | Flyway-Nutzungsstatus dokumentiert                                       |
+| `README.md` | Testumfang und Teststand aktualisiert                                    |
+
+---
+
+### Deployment Notes
+
+| Prüfung              | Erwartung                  |
+| -------------------- | -------------------------- |
+| DEV Deployment       | erfolgreich                |
+| Login                | erfolgreich                |
+| Benutzerverwaltung   | funktionsfähig             |
+| letzter ADMIN Schutz | aktiv                      |
+| Systeminformationen  | korrekt                    |
+| Healthchecks         | unverändert funktionsfähig |
+
+Zusätzliche Hinweise:
+
+- DEV Deployment erfolgreich validiert.
+- Der Schutz des letzten aktiven ADMIN wurde fachlich im Frontend geprüft.
+- Fachliche Konflikte werden korrekt als HTTP 409 zurückgegeben.
+- Keine Änderungen an Docker-Compose oder Infrastruktur erforderlich.
+
+---
+
+### Tests
+
+| Bereich                        | Kommando               |
+| ------------------------------ | ---------------------- |
+| Backend Tests                  | `mvn test`             |
+| Backend Build                  | `mvn clean package`    |
+| Backend Gesamttestsuite        | `73 Tests erfolgreich` |
+| DEV Deployment Validierung     | erfolgreich            |
+| Security Hardening Validierung | erfolgreich            |
+
+---
+
+### Datenbank
+
+| Thema          | Status |
+| -------------- | ------ |
+| Schemaänderung | Nein   |
+| Datenmigration | Nein   |
+| manuelles SQL  | Nein   |
+
+Hinweise:
+
+- Keine Änderungen am Datenbankschema.
+- Keine Migrationen erforderlich.
+- Bestehende Benutzerdaten bleiben unverändert.
+
+---
+
+## [2026-06-12] Backend Healthchecks und Runtime-Umgebungserkennung
+
+### Versionen
+
+| Komponente | Version          |
+| ---------- | ---------------- |
+| Frontend   | `1.0.0-SNAPSHOT` |
+| Backend    | `1.1.2`          |
+
+---
+
+### Added
+
+- Spring Boot Actuator integriert
+- Health Endpoint `/actuator/health`
+- Liveness Endpoint `/actuator/health/liveness`
+- Readiness Endpoint `/actuator/health/readiness`
+- Build-Zeitpunkt in Systeminformationen aufgenommen
+- Runtime-Umgebungserkennung über Spring Profiles
+- Erweiterte Backend-Systeminformationen über `/api/system/info`
+
+---
+
+### Changed
+
+- Backend-Monitoring auf Actuator-basierte Healthchecks erweitert
+- Deployment-Prozess um Healthcheck- und Environment-Prüfungen ergänzt
+- DEV- und PROD-Umgebungen verwenden explizite Spring-Profile
+- SystemInfo-Endpunkt liefert zusätzliche Betriebsinformationen
+
+---
+
+### Technical
+
+| Bereich       | Änderung                                                                   |
+| ------------- | -------------------------------------------------------------------------- |
+| Backend       | Spring Boot Actuator aktiviert                                             |
+| Backend       | Health-, Liveness- und Readiness-Probes eingeführt                         |
+| Backend       | Datenbankverfügbarkeit in Readiness integriert                             |
+| Backend       | Build-Time über Build Metadata verfügbar                                   |
+| Backend       | Environment-Erkennung über `SPRING_PROFILES_ACTIVE`                        |
+| Backend       | `/api/system/info` erweitert um Environment, aktive Profile und Build-Zeit |
+| Backend       | Security-Konfiguration für öffentliche Health-Endpunkte angepasst          |
+| Backend       | zusätzliche Controller-Tests ergänzt                                       |
+| Infrastruktur | Uptime Kuma Monitoring für DEV und PROD erweitert                          |
+| Infrastruktur | Backend-Monitoring auf Actuator-Healthchecks umgestellt                    |
+
+---
+
+### Documentation
+
+| Dokument                        | Änderung                                                 |
+| ------------------------------- | -------------------------------------------------------- |
+| `README.md`                     | Backend Healthchecks und SystemInfo dokumentiert         |
+| `02-deployment.md`              | Healthchecks, Environment-Prüfung und Monitoring ergänzt |
+| EMC-INFRA `stack-inventory.md`  | DEV/PROD Health- und Readiness-Monitoring dokumentiert   |
+| EMC-INFRA `infra-governance.md` | Actuator-Monitoring als Betriebsstandard ergänzt         |
+
+---
+
+### Deployment Notes
+
+| Prüfung                      | Erwartung            |
+| ---------------------------- | -------------------- |
+| `/actuator/health`           | HTTP 200 / Status UP |
+| `/actuator/health/readiness` | HTTP 200 / Status UP |
+| Backend-Version              | korrekt              |
+| Environment DEV              | `DEV`                |
+| Environment PROD             | `PROD`               |
+| Uptime Kuma Health           | UP                   |
+| Uptime Kuma Readiness        | UP                   |
+
+Zusätzliche Hinweise:
+
+- Für DEV ist `SPRING_PROFILES_ACTIVE=dev` erforderlich.
+- Für PROD ist `SPRING_PROFILES_ACTIVE=prod` erforderlich.
+- Bei Portainer-Stacks müssen neue Environment-Variablen zusätzlich in den Stack-Variablen gepflegt werden.
+- Health- und Readiness-Endpunkte sind bewusst ohne Authentifizierung erreichbar.
+
+---
+
+### Tests
+
+| Bereich                     | Kommando               |
+| --------------------------- | ---------------------- |
+| Backend Tests               | `mvn test`             |
+| Backend Build               | `mvn clean package`    |
+| Backend Gesamttestsuite     | `69 Tests erfolgreich` |
+| DEV Deployment Validierung  | erfolgreich            |
+| PROD Deployment Validierung | erfolgreich            |
+| Healthchecks                | erfolgreich            |
+| Monitoring Validierung      | erfolgreich            |
+
+---
+
+### Datenbank
+
+| Thema          | Status |
+| -------------- | ------ |
+| Schemaänderung | Nein   |
+| Datenmigration | Nein   |
+| manuelles SQL  | Nein   |
+
+Hinweise:
+
+- Keine Änderungen am Datenbankschema.
+- Readiness berücksichtigt die Erreichbarkeit der MariaDB-Datenbank.
+
+### Offene Folgepunkte
+
+- Frontend-Anforderung zur Anzeige der Backend-Laufzeitumgebung (`LOCAL` / `DEV` / `PROD`) aus `/api/system/info` in das Projektbacklog aufnehmen.
+
+---
+
+## [2026-05-25] Backend Testarchitektur abgeschlossen / Projektdokumentation konsolidiert
+
+### Versionen
+
+| Komponente | Version          |
+| ---------- | ---------------- |
+| Frontend   | `1.0.0-SNAPSHOT` |
+| Backend    | `1.1.1-SNAPSHOT` |
+
+---
+
+### Added
+
+- dedizierter technischer Test-Datenbankbenutzer für Backend Integration Tests
+- vollständige Backend Integration Test-Infrastruktur
+- standardisierte DEV / TEST / PROD Datenbanktrennung in der Projektdokumentation
+- neues Infrastruktur-Backlog für MariaDB Benutzer- und Rechtebereinigung
+
+---
+
+### Changed
+
+- Backend Teststrategie von Planungsstand auf umgesetzten Zustand aktualisiert
+- Projekt-Dokumentation auf aktuellen Architektur- und Betriebsstand konsolidiert
+- Release-Prozess um verpflichtende Dokumentationspflege vor Merge / Deployment ergänzt
+- Projektbacklog bereinigt und auf aktive Themen fokussiert
+
+---
+
+### Technical
+
+| Bereich             | Änderung                                                                     |
+| ------------------- | ---------------------------------------------------------------------------- |
+| Backend             | Integration-Testarchitektur produktionsnah mit echter MariaDB Test-Datenbank |
+| Backend             | dedizierter Test-DB Benutzer `emc_backend_test_rw`                           |
+| Backend             | vollständige Backend Testsuite erfolgreich validiert                         |
+| Infrastruktur       | DEV Deployment erfolgreich validiert                                         |
+| Infrastruktur       | Betriebs-/Recovery-Dokumentation konsolidiert                                |
+| Projektorganisation | verbindliche Doku-Pflege vor Merge etabliert                                 |
+
+---
+
+### Documentation
+
+| Dokument                               | Änderung                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------------------ |
+| `README.md`                            | Dokumentstruktur / Projektbeschreibung aktualisiert                            |
+| `01-installation-betrieb.md`           | DEV / TEST / PROD Modell, Sicherheits- und Betriebsstand aktualisiert          |
+| `02-deployment.md`                     | Release-Prozess / Deployment-Ablauf aktualisiert                               |
+| `04-architektur.md`                    | Teststrategie, Security, Datenbankmodell, Infrastruktur-Hardening aktualisiert |
+| `05-troubleshooting-backup-restore.md` | Betriebs- und Recovery-Konsistenz aktualisiert                                 |
+| `06-projektbacklog.md`                 | Backlog konsolidiert / neue Infrastruktur-Themen ergänzt                       |
+
+---
+
+### Deployment Notes
+
+| Prüfung              | Erwartung          |
+| -------------------- | ------------------ |
+| DEV Deployment       | erfolgreich        |
+| Login                | erfolgreich        |
+| Mitgliederfunktionen | funktionsfähig     |
+| Monitoring           | unverändert stabil |
+
+Hinweise:
+
+- kein PROD Deployment durchgeführt
+- keine Runtime-/Funktionsänderung
+- kein Software-Versionssprung erforderlich
+
+---
+
+### Tests
+
+| Bereich                    | Kommando               |
+| -------------------------- | ---------------------- |
+| Backend Tests              | `mvn test`             |
+| Backend Integration Tests  | erfolgreich            |
+| Backend Gesamttestsuite    | `66 Tests erfolgreich` |
+| DEV Deployment Validierung | erfolgreich            |
+
+---
+
+### Datenbank
+
+| Thema          | Status |
+| -------------- | ------ |
+| Schemaänderung | Nein   |
+| Datenmigration | Nein   |
+| manuelles SQL  | Ja     |
+
+Hinweise:
+
+- dedizierter Test-Datenbankbenutzer angelegt
+- keine Änderungen an PROD-Daten
+
+---
+
+## [2026-05-22] Einführung Versionsinformationen
+
+### Versionen
+
+| Komponente | Version          |
+| ---------- | ---------------- |
+| Frontend   | `1.0.0-SNAPSHOT` |
+| Backend    | `1.1.1-SNAPSHOT` |
+
+---
+
+### Added
+
+Neue technische Versionsanzeige in der Anwendung.
+
+Frontend zeigt:
+
+- Frontend-Version
+- Backend-Version
+
+Backend stellt bereit:
+
+```http
+GET /api/system/info
+```
+
+Beispiel:
+
+```json
+{
+  "backendVersion": "1.1.1-SNAPSHOT"
+}
+```
+
+---
+
+### Technical
+
+| Bereich  | Änderung                                 |
+| -------- | ---------------------------------------- |
+| Frontend | Version aus `package.json`               |
+| Frontend | Build Injection via Vite                 |
+| Frontend | `import.meta.env.VITE_APP_VERSION`       |
+| Frontend | Anzeige im `EnvironmentBadge`            |
+| Backend  | Spring Boot Build Metadata aktiviert     |
+| Backend  | `META-INF/build-info.properties` erzeugt |
+| Backend  | neuer System Endpoint                    |
+| Backend  | neuer Test `SystemInfoControllerTest`    |
+
+---
+
+### Documentation
+
+| Dokument                               | Änderung                         |
+| -------------------------------------- | -------------------------------- |
+| Backend `README.md`                    | System Endpoint / Build Metadata |
+| Frontend `README.md`                   | Versionsanzeige                  |
+| `README_DEVELOPER.md`                  | technische Versionsinformationen |
+| `02-deployment.md`                     | Smoke Test Versionsprüfung       |
+| `04-architektur.md`                    | System API / Architektur         |
+| `05-troubleshooting-backup-restore.md` | Fehlerbild Versionsabweichung    |
+
+---
+
+### Deployment Notes
+
+| Prüfung             | Erwartung          |
+| ------------------- | ------------------ |
+| Frontend erreichbar | Anwendung lädt     |
+| Login               | erfolgreich        |
+| Frontend-Version    | sichtbar / korrekt |
+| Backend-Version     | sichtbar / korrekt |
+
+Beispiel:
+
+```text
+FE v1.0.0-SNAPSHOT | BE v1.1.1-SNAPSHOT
+```
+
+---
+
+### Tests
+
+| Bereich        | Kommando            |
+| -------------- | ------------------- |
+| Backend Tests  | `mvn test`          |
+| Backend Build  | `mvn clean package` |
+| Frontend Tests | `npm test`          |
+| Frontend Build | `npm run build`     |
+
+---
+
+### Datenbank
+
+| Thema          | Status |
+| -------------- | ------ |
+| Schemaänderung | Nein   |
+| Datenmigration | Nein   |
+| manuelles SQL  | Nein   |
 
 ---
 
