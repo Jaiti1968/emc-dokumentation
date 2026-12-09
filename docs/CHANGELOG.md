@@ -98,6 +98,177 @@ Nächste geplante Änderungen werden hier gesammelt.
 
 ---
 
+## [2026-12-09] BL-009 und BUG-004 – Produktivsetzung Release v1.3.0
+
+### Versionen
+
+| Komponente      | Bisherige Version | Neue Version |
+| --------------- | ----------------- | ------------ |
+| Frontend (PROD) | `1.2.3`           | `1.3.0`      |
+| Backend (PROD)  | `1.2.1`           | `1.3.0`      |
+| Frontend (DEV)  | `1.3.0-SNAPSHOT`  | Unverändert  |
+| Backend (DEV)   | `1.3.0-SNAPSHOT`  | Unverändert  |
+
+---
+
+### Added
+
+- BL-009: Verwaltung der Ehrungen eines Mitglieds in der produktiven Webanwendung bereitgestellt.
+- Rollenbasierte Anzeige und Bearbeitung der Ehrungen entsprechend dem abgestimmten Berechtigungskonzept.
+
+---
+
+### Changed
+
+- Backend und Frontend auf die stabile Release-Version `1.3.0` umgestellt.
+- Die am 24.11.2026 in DEV bereitgestellten und abgenommenen Änderungen von BL-009 und BUG-004 in PROD übernommen.
+- Datenbankschema der PROD-Tabelle `tblEhrungen` an die fachlichen Anforderungen von BL-009 angeglichen.
+
+---
+
+### Fixed
+
+- BUG-004: Formularzustand und Formularvalidierung bei der Mitgliedsneuanlage korrigiert.
+- Gemeinsame Payload-Funktionen für Mitgliedsneuanlage und Bearbeitung verwendet.
+- Fachliche Datumswerte werden im ISO-Format (`YYYY-MM-DD`) oder als `null` an das Backend übertragen.
+
+Die detaillierte Beschreibung der fachlichen und technischen Änderungen ist im Changelog-Eintrag vom 24.11.2026 enthalten.
+
+---
+
+### Technical
+
+| Bereich                       | Änderung                                                           |
+| ----------------------------- | ------------------------------------------------------------------ |
+| Backend                       | Release `1.3.0`, Commit `b85a76a`                                  |
+| Frontend                      | Release `1.3.0`, Commit `81142fe`                                  |
+| Git Backend                   | Annotierter Release-Tag `v1.3.0`, veröffentlicht                   |
+| Git Frontend                  | Annotierter Release-Tag `v1.3.0`, veröffentlicht                   |
+| Backend-Image                 | `emc-mitglieder-backend:1.3.0`                                     |
+| Frontend-Image                | `emc-mitglieder-frontend:1.3.0`                                    |
+| Backend-Image-ID auf dem NAS  | `88beac0072d3`                                                     |
+| Frontend-Image-ID auf dem NAS | `55a19fb23c44`                                                     |
+| Infrastruktur                 | Docker-Compose-Konfigurationen unverändert                         |
+| Datenbank                     | Pflichtfeld und Unique Constraint für Ehrungszuordnungen umgesetzt |
+
+---
+
+### Deployment Notes
+
+| Prüfung / Maßnahme                                | Ergebnis                               |
+| ------------------------------------------------- | -------------------------------------- |
+| MariaDB-Backup vor PROD-Deployment                | Erfolgreich am 09.12.2026 um 14:00 Uhr |
+| Integritätsprüfung des komprimierten PROD-Backups | Erfolgreich                            |
+| SHA-256-Prüfung Backend-JAR                       | Lokale Datei und NAS-Datei identisch   |
+| SHA-256-Prüfung Frontend-TAR                      | Lokale Datei und NAS-Datei identisch   |
+| Backend-Docker-Build auf dem NAS                  | Erfolgreich                            |
+| Frontend-Image-Import auf dem NAS                 | Erfolgreich                            |
+| Backend-PROD-Redeployment über Portainer          | Erfolgreich                            |
+| Frontend-PROD-Redeployment über Portainer         | Erfolgreich                            |
+| Laufende Container und Image-Zuordnungen          | Geprüft                                |
+| Backend-Datenbankverbindung                       | Erfolgreich                            |
+| Anmeldung                                         | Erfolgreich                            |
+| Versionsanzeige                                   | Backend und Frontend `1.3.0`           |
+| Mitgliederübersicht und Mitgliederdetails         | Erfolgreich                            |
+| Ehrungsverwaltung                                 | Erfolgreich                            |
+| Bestehende Mitgliederfunktionen                   | Erfolgreich                            |
+| Reporting                                         | Erfolgreich                            |
+| Uptime Kuma                                       | PROD-Monitore grün                     |
+| Rollback-Sicherungen                              | Vorhanden                              |
+
+Zusätzliche Hinweise:
+
+- Backend vor Frontend produktiv gesetzt.
+- Beide Komponenten verwenden weiterhin den festen Docker-Image-Tag `prod` und zusätzlich den versionsbezogenen Tag `1.3.0`.
+- DEV-Container und DEV-Versionen bleiben unverändert.
+- Keine Anpassung der Docker-Compose-Konfigurationen erforderlich.
+- Beide Release-Commits und Release-Tags wurden nach erfolgreicher PROD-Funktionsprüfung veröffentlicht.
+- Beide Software-Repositories sind mit `origin/master` synchron.
+
+#### Backup und Rollback
+
+| Sicherung                 | Ablage / Bezeichnung                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| PROD-Datenbank-Backup     | `/backup/202612091400.emc_mitglieder_prod.sql.gz` im Backup-Container                    |
+| Bisheriges Backend-JAR    | `/volume1/docker/build/archive/backend/mitglieder-backend-1.2.1-prod-20261209.jar`       |
+| Bisheriges Frontend-Image | `/volume1/docker/build/mitglieder-frontend-prod/image/emc-mitglieder-frontend-1.2.3.tar` |
+| Backend-Rollback-Tag      | `emc-mitglieder-backend:rollback-prod-1.2.1`                                             |
+| Frontend-Rollback-Tag     | `emc-mitglieder-frontend:rollback-prod-1.2.3`                                            |
+
+Die praktische Wiederherstellung aus den Sicherungen wurde nicht durchgeführt.
+
+---
+
+### Tests
+
+| Bereich                                      | Ergebnis                                             |
+| -------------------------------------------- | ---------------------------------------------------- |
+| Backend-Tests                                | 170 von 170 erfolgreich                              |
+| BL-009 Backend-Integrationstests             | 41 von 41 erfolgreich, in Gesamttestsuite enthalten  |
+| Frontend Vitest                              | 118 von 118 erfolgreich                              |
+| BUG-004 Regressionstests                     | Erfolgreich, in den Gesamttestsuiten enthalten       |
+| DEV-Abnahme BL-009                           | Erfolgreich                                          |
+| DEV-Abnahme BUG-004                          | Erfolgreich                                          |
+| Backend- und Frontend-Release-Builds         | Erfolgreich                                          |
+| PROD-Funktionsprüfung                        | 11 von 11 Prüfpunkten erfolgreich                    |
+| PROD-Monitoring                              | Erfolgreich                                          |
+| Gezielte PROD-Prüfung der Mitgliedsneuanlage | Bei nächster regulärer Mitgliedsaufnahme nachzuholen |
+| ESLint                                       | Bekannter Konfigurationsfehler, siehe BUG-005        |
+
+BUG-004 wird auf Grundlage der erfolgreichen DEV-Abnahme, der automatisierten Regressionstests und der erfolgreichen PROD-Bereitstellung abgeschlossen.
+
+Auf die Anlage eines künstlichen Testmitglieds in PROD wird bewusst verzichtet. Die gezielte Prüfung der Mitgliedsneuanlage erfolgt bei der nächsten regulären Aufnahme eines Mitglieds.
+
+---
+
+### Datenbank
+
+| Thema                      | Status                                       |
+| -------------------------- | -------------------------------------------- |
+| Schemaänderung             | Ja – `tblEhrungen`                           |
+| Datenmigration             | Keine gesonderte Datenmigration dokumentiert |
+| Manuelles SQL              | Ja – Schemaangleichung                       |
+| Kontrolle des PROD-Schemas | Erfolgreich am 09.12.2026                    |
+
+Die Kontrolle mittels `SHOW CREATE TABLE tblEhrungen` in der Datenbank `emc_mitglieder_prod` bestätigt:
+
+- `IDEhrungen` ist als `NOT NULL` definiert.
+- Der Unique Constraint `uq_mitglied_ehrung` über `Mitgliedsnummer` und `IDEhrungen` ist vorhanden.
+- `EhrungenTermin` bleibt ein optionales Datumsfeld.
+- Die Fremdschlüsselbeziehungen sind vorhanden.
+
+Die für BL-009 geforderte Schemaangleichung ist damit nachweislich umgesetzt.
+
+BUG-004 erfordert keine Datenbankschemaänderung.
+
+---
+
+### Documentation
+
+- BL-009-Ergebnisdokument auf Version v0.5 aktualisiert:
+  - `05-Anforderungen/BL-009/BL-009-ehrungen-Ergebnisdokument-v0.5.md`
+- BUG-004-Ergebnisdokument auf Version v0.4 aktualisiert:
+  - `05-Anforderungen/BUG-004/BUG-004-inkonsistente-formularvalidierung-und-zustandsuebertragung-v0.4.md`
+- Zentralen Backlog `02-Projekt/02.30-backlog.md` aktualisiert.
+- BL-009 und BUG-004 mit Abschlussdatum 09.12.2026 als abgeschlossen eingestuft.
+- Nachgelagerte PROD-Prüfung von BUG-004 bei der nächsten regulären Mitgliedsaufnahme dokumentiert.
+- BL-009-Ergebnisdokument v0.4 durch die konsolidierte Version v0.5 ersetzt.
+- SQL-Skripte zu BL-009 im Unterverzeichnis `Scripte/` zusammengeführt.
+- Ergebnisdokument zur PROD-Datenbankmigration von BL-009 ergänzt.
+
+---
+
+### Offene Folgepunkte
+
+- Beobachtung der PROD-Umgebung im laufenden Betrieb.
+- Gezielte Prüfung der Mitgliedsneuanlage bei der nächsten regulären Mitgliedsaufnahme.
+- BUG-005 – ESLint-Konfigurationsfehler separat bearbeiten.
+- Praktische Wiederherstellungsprüfung der Sicherungen weiterhin offen.
+- BL-010 (Funktionen) bleibt eine eigenständige Anforderung.
+- BUG-002 bleibt zurückgestellt.
+
+---
+
 ## [2026-11-24] BL-009 und BUG-004 – Ehrungen, Formularvalidierung und DEV-Deployment v1.3.0-SNAPSHOT
 
 ### Versionen

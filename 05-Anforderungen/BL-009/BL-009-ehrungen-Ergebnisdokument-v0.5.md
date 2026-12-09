@@ -1,9 +1,9 @@
 # BL-009 – Ehrungen – Ergebnisdokument
 
-**Version:** v0.4  
-**Stand:** 24.11.2026  
+**Version:** v0.5  
+**Stand:** 09.12.2026  
 **Projekt:** EMC Mitgliederverwaltung – Erfurter Männerchor 1890 e.V.  
-**Status:** Implementierung, fachliche Abnahme, Git-Abschluss der Softwareänderungen und DEV-Deployment einschließlich ergänzendem Frontend-Redeployment im Rahmen von BUG-004 abgeschlossen; DEV-Beobachtung, PROD-Schemaangleichung und PROD-Deployment offen  
+**Status:** Abgeschlossen – fachlich abgenommen und mit Release 1.3.0 produktiv bereitgestellt  
 **Bezugsdokument:** `BL-009-ehrungen-v0.2.md` vom 13.11.2026
 
 ## 1. Ziel und Umfang
@@ -30,8 +30,8 @@ Vor dem DEV-Deployment wurden zusätzlich die Datenbankregeln zwischen DEV, TEST
 
 | ID | Anforderung | Ergebnis / Nachweis |
 |---|---|---|
-| ER-001 | Ehrungsart höchstens einmal je Mitglied | Umgesetzt; Validierung und Backend-Prüfungen; UNIQUE in DEV/TEST, Angleichung in PROD vorbereitet; unterschiedliche Ehrungsarten am selben Tag zulässig |
-| ER-002 | Ehrungsart als Pflichtfeld | Umgesetzt; Frontend-Validierung und Backend-Prüfungen; NOT NULL in DEV/TEST, Angleichung in PROD vorbereitet |
+| ER-001 | Ehrungsart höchstens einmal je Mitglied | Umgesetzt; Validierung und Backend-Prüfungen; UNIQUE in DEV, TEST und PROD vorhanden; unterschiedliche Ehrungsarten am selben Tag zulässig |
+| ER-002 | Ehrungsart als Pflichtfeld | Umgesetzt; Frontend-Validierung und Backend-Prüfungen; NOT NULL in DEV, TEST und PROD vorhanden |
 | ER-003 | Optionales Ehrungsdatum (`NULL`) | Umgesetzt; Validierungs- und Darstellungstests |
 | ER-004 | Zukünftige Daten zulässig | Umgesetzt; manuell geprüft |
 | ER-005 | Zukunftshinweis nur vor dem Termintag | Umgesetzt; manuell und mit vier gezielten Frontend-Tests geprüft; Hinweis unterhalb der Ehrungsbezeichnung |
@@ -52,7 +52,7 @@ Eine automatische Aktualisierung exakt um Mitternacht ist nicht erforderlich. Di
 
 ## 5. Datenmodell und Datenqualität (DB-001)
 
-Das bestehende Datenmodell wurde beibehalten. Es erfolgte **keine Schemaänderung** und keine Einführung neuer Constraints. Die vorhandene Fremdschlüsselregel zum automatischen Löschen der Ehrungszuordnungen bei Mitgliedslöschung bleibt bestehen.
+Das bestehende fachliche Datenmodell und die vorhandenen Tabellen wurden beibehalten. Die Datenbankregeln für Ehrungszuordnungen wurden in TEST, DEV und PROD vereinheitlicht. Die vorhandene Fremdschlüsselregel zum automatischen Löschen der Ehrungszuordnungen bei Mitgliedslöschung bleibt bestehen.
 
 Die in der Anforderungsfassung dokumentierten zwei ungültigen Zuordnungen ohne Ehrungsart wurden nach fachlicher Bestätigung in DEV und PROD entfernt. Anschließende Kontrollen ergaben:
 
@@ -64,6 +64,8 @@ Die in der Anforderungsfassung dokumentierten zwei ungültigen Zuordnungen ohne 
 | Doppelte Bezeichnungen der Ehrungsarten | Keine festgestellt | Keine festgestellt |
 
 ### 5.1 Ergänzender Datenbankabgleich vom 23.11.2026
+
+> Historischer Stand vor der PROD-Schemaangleichung; aktueller Nachweis in Abschnitt 5.2.
 
 Die gemeinsame Bestandsaufnahme für BL-009 und BL-010 bestätigte folgende Unterschiede:
 
@@ -82,6 +84,20 @@ Bezugsdokumente:
 - `BL-009-datenbank-schemaangleichung-v0.1.md`
 
 Die bisherige Serviceprüfung allein schützt nicht vollständig vor konkurrierenden Schreibvorgängen. Der UNIQUE-Index sichert die Eindeutigkeit datenbankseitig ab. Eine gezielte Behandlung konkurrierender Unique-Konflikte im Backend bleibt ein gesonderter technischer Prüfpunkt.
+
+### 5.2 Abschluss der PROD-Schemaangleichung
+
+Die erforderliche Schemaangleichung wurde nach Bestätigung des Anwenders durchgeführt. Die Kontrolle am 09.12.2026 mittels `SHOW CREATE TABLE tblEhrungen` in `emc_mitglieder_prod` bestätigte:
+
+| Regel | Ergebnis |
+|---|---|
+| `IDEhrungen` | NOT NULL |
+| `uq_mitglied_ehrung` | UNIQUE über `Mitgliedsnummer` und `IDEhrungen` |
+| `EhrungenTermin` | DATE, NULL zulässig |
+| Fremdschlüssel zur Ehrungsart | Vorhanden |
+| Fremdschlüssel zum Mitglied | Vorhanden, ON DELETE CASCADE |
+
+Die fachlich erforderlichen Datenbankregeln sind damit in TEST, DEV und PROD umgesetzt. Weitere Schemaänderungen für BL-009 sind nicht erforderlich. Der genaue Ausführungszeitpunkt, die praktische Erprobung der Änderungs- und Rückfallskripte sowie die unmittelbar bei der Schemaangleichung durchgeführten Sicherungs-, Datenqualitäts- und Access-Kompatibilitätsprüfungen sind hier nicht gesondert nachgewiesen.
 
 ## 6. Qualitätssicherung
 
@@ -115,7 +131,24 @@ Die praktische Prüfung erfolgte in beiden Richtungen:
 
 **Ergebnis:** Das Abnahmekriterium zur gemeinsamen Nutzung der Ehrungsdaten durch Access und Webanwendung ist erfüllt. Der Test bestätigt die geprüften Lese-/Änderungsabläufe, nicht jede denkbare Access-Funktion.
 
+### 6.4 Qualitätssicherung für Release 1.3.0
+
+| Prüfbereich | Ergebnis |
+|---|---|
+| Backend-Gesamttestsuite | 170 Tests ohne Testfehler; siehe Abschnitt 6.2 zur fehlenden abschließenden Maven-Meldung des dort beschriebenen Laufs |
+| BL-009 Backend-Integrationstests | 41 erfolgreich, in Gesamtsuite enthalten |
+| Frontend-Gesamttestsuite | 118 erfolgreich |
+| Backend- und Frontend-Release-Builds | Erfolgreich |
+| Backend-Docker-Build | Erfolgreich |
+| PROD-Funktionsprüfung | 11 von 11 Prüfpunkten erfolgreich |
+| PROD-Monitoring | Erfolgreich |
+| ESLint | Bekannter Konfigurationsfehler, gesonderte Bearbeitung unter BUG-005 |
+
+Die PROD-Funktionsprüfung ergänzt die bereits abgeschlossene fachliche DEV-Abnahme. Sie ersetzt nicht die detaillierten automatisierten Integrations- und Komponententests. Eine erneute vollständige Rollenprüfung und eine gesonderte Access-Kompatibilitätsprüfung nach der PROD-Schemaangleichung sind nicht belegt.
+
 ## 7. Abnahmebewertung
+
+> Die folgenden Absätze beschreiben zunächst die DEV-Abnahme vom 24.11.2026.
 
 Die fachlichen Anforderungen ER-001 bis ER-011 wurden anhand der bisherigen Implementierungsprüfungen, manuellen Tests und automatisierten Tests als erfüllt bewertet. Die Access-Kompatibilität wurde in beiden Richtungen bestätigt. **BL-009 ist damit fachlich und funktional abgenommen.** Die Layoutnacharbeit wurde am 24.11.2026 zusätzlich lokal im Browser abgenommen. Das Deployment der Version `1.3.0-SNAPSHOT` auf dem DEV-NAS wurde am 24.11.2026 erfolgreich abgeschlossen. Alle neun fachlichen DEV-Prüfpunkte wurden bestätigt (siehe Abschnitt 8).
 
@@ -123,7 +156,15 @@ Die fachliche Abnahme und das erfolgreiche DEV-Deployment bedeuten **noch keine 
 
 Die Abnahmebewertung bleibt nach der ergänzenden BUG-004-Korrektur bestehen. Die automatisierten Gesamttests wurden wiederholt; die neun manuellen BL-009-Prüfpunkte wurden nach dem zweiten Frontend-Deployment nicht vollständig erneut durchgeführt.
 
+### 7.1 Abschließende Abnahme am 09.12.2026
+
+Backend und Frontend wurden mit Release 1.3.0 produktiv bereitgestellt. Die erforderliche PROD-Schemaangleichung ist bestätigt. Die anschließenden Betriebs- und Funktionsprüfungen wurden durch den Anwender erfolgreich bestätigt. Die Ehrungsverwaltung einschließlich Anzeige, Neuanlage, Bearbeitung und Löschen ist in PROD funktionsfähig. Die bereits vorliegende fachliche Abnahme der Anforderungen ER-001 bis ER-011 bleibt bestehen.
+
+BL-009 ist damit am 09.12.2026 fachlich, technisch und betrieblich abgeschlossen. Die verbleibenden technischen Prüf- und Dokumentationspunkte sind in Abschnitt 10 aufgeführt.
+
 ## 8. Git-Abschluss und DEV-Deployment vom 24.11.2026
+
+> Historischer Dokumentationsstand vom 24.11.2026. Die PROD-Schemaangleichung und das PROD-Deployment sind inzwischen abgeschlossen. Der aktuelle Stand ist in den Abschnitten 5.2, 9 und 10 dokumentiert; nicht nachgewiesene Einzelprüfungen werden nicht als erledigt ausgewiesen.
 
 ### 8.1 Git-Stand
 
@@ -234,15 +275,115 @@ Die gemeinsame `CHANGELOG.md` wurde um BUG-004 und das ergänzende Deployment fo
 
 PROD blieb auch beim ergänzenden Deployment unverändert. Die ausstehende Schemaangleichung und die gesonderte PROD-Freigabe bleiben erforderlich. BL-009 ist fachlich abgenommen und in DEV bereitgestellt; der endgültige Projektabschluss steht noch aus.
 
-## 9. Abgrenzung und Folgearbeiten
+## 9. Git-Release und PROD-Deployment vom 09.12.2026
 
-- **BL-010 Funktionen:** gesonderte fachliche Regeln; insbesondere dürfen Funktionen bei einem Mitglied für unterschiedliche Zeiträume mehrfach vorkommen. Die Eindeutigkeitsregel von Ehrungen wird nicht übernommen.
+### 9.1 Bereitgestellte Versionen
+
+| Merkmal | Backend | Frontend |
+|---|---|---|
+| Bisherige PROD-Version | `1.2.1` | `1.2.3` |
+| Neue PROD-Version | `1.3.0` | `1.3.0` |
+| Release-Commit | `b85a76a` | `81142fe` |
+| Git-Tag | `v1.3.0` | `v1.3.0` |
+| Image-ID auf dem NAS | `88beac0072d3` | `55a19fb23c44` |
+| Image-Tags | `prod`, `1.3.0` | `prod`, `1.3.0` |
+| DEV-Version | `1.3.0-SNAPSHOT` | `1.3.0-SNAPSHOT` |
+
+Die Release-Artefakte wurden lokal erstellt und auf das NAS übertragen. Die SHA-256-Prüfsummen der lokalen und übertragenen Dateien stimmten überein.
+
+| Artefakt | SHA-256 |
+|---|---|
+| Backend-JAR | `7abcf897458be4e2f478904d9ea43cfdd2878765c20b5c7b9e5d4847b2abf132` |
+| Frontend-TAR | `7c5cbfa4841f600adab1c1db47ee35acba42a2adcb1337d7ae9fc7f14940b14c` |
+
+### 9.2 Backup und Rückfallmöglichkeiten
+
+Vor dem Software-Deployment wurde am 09.12.2026 um 14:00 Uhr ein zusätzlicher MariaDB-Backup-Lauf durchgeführt. Die Integrität der komprimierten PROD-Datenbanksicherung wurde mittels `gzip -t` erfolgreich geprüft.
+
+| Sicherung | Ablage / Bezeichnung |
+|---|---|
+| PROD-Datenbank | `/backup/202612091400.emc_mitglieder_prod.sql.gz` im Backup-Container |
+| Bisheriges Backend-JAR | `/volume1/docker/build/archive/backend/mitglieder-backend-1.2.1-prod-20261209.jar` |
+| Bisheriges Frontend-Image | `/volume1/docker/build/mitglieder-frontend-prod/image/emc-mitglieder-frontend-1.2.3.tar` |
+| Backend-Rollback-Tag | `emc-mitglieder-backend:rollback-prod-1.2.1` |
+| Frontend-Rollback-Tag | `emc-mitglieder-frontend:rollback-prod-1.2.3` |
+
+Die bisherigen PROD-Images wurden vor der Umstellung eindeutig identifiziert und durch zusätzliche Rollback-Tags gesichert. Die bisherigen Image-IDs lauten in Kurzform `aaa469be8387` (Backend) und `93a1d860a51b` (Frontend).
+
+Eine praktische Wiederherstellung aus den Sicherungen wurde nicht durchgeführt. Die Datenbanksicherung vor dem Software-Deployment ist nicht als Sicherung des Zustands vor der Schemaangleichung nachgewiesen.
+
+### 9.3 Durchführung des Deployments
+
+Das Backend-Image wurde auf dem NAS aus dem Release-JAR erstellt. Das lokal erstellte Frontend-Image wurde als TAR-Datei auf das NAS übertragen und dort importiert. Beim Import wurden sowohl der versionsbezogene Tag als auch der feste Tag `prod` geladen.
+
+Die Bereitstellung erfolgte in der Reihenfolge Backend vor Frontend über Portainer ohne erneutes Pull der Images. Die festen PROD-Image-Tags `prod` wurden auf die neuen Release-Images umgestellt. Die Docker-Compose-Konfigurationen blieben unverändert. Eine Änderung der Infrastrukturkonfiguration in EMC-INFRA war hierfür nicht erforderlich.
+
+Die tatsächlich verwendeten Image-IDs und der Betriebszustand der Container wurden nach dem Redeployment kontrolliert. Die DEV-Umgebung blieb unverändert.
+
+### 9.4 PROD-Funktions- und Betriebsprüfung
+
+| Prüfpunkt | Ergebnis |
+|---|---|
+| Backend-Monitoring in Uptime Kuma | Erfolgreich |
+| Frontend-Monitoring in Uptime Kuma | Erfolgreich |
+| Anmeldung | Erfolgreich |
+| Frontend- und Backend-Versionsanzeige | Jeweils `1.3.0` |
+| Mitgliederübersicht | Erfolgreich |
+| Mitgliederdetailansicht | Erfolgreich |
+| Anzeige vorhandener Ehrungen | Erfolgreich |
+| Ehrung anlegen | Erfolgreich |
+| Ehrung bearbeiten und löschen | Erfolgreich |
+| Bestehende Mitgliederfunktionen | Erfolgreich |
+| Reporting | Erfolgreich |
+
+Alle elf Prüfpunkte wurden durch den Anwender bestätigt. Die Tabelle fasst den bestätigten Prüfumfang zusammen.
+
+Das Backend startete erfolgreich mit dem Spring-Profil `prod`. Die Verbindung zur MariaDB-PROD-Datenbank wurde erfolgreich aufgebaut.
+
+Eine Spring-Security-Warnmeldung zur expliziten AuthenticationProvider-Konfiguration wurde beim Backend-Start festgestellt. Eine funktionale Beeinträchtigung der Anmeldung wurde nicht beobachtet. Ob die Warnmeldung bereits in früheren Versionen vorhanden war, wurde nicht gesondert geprüft.
+
+### 9.5 Git-Abschluss
+
+Nach erfolgreicher PROD-Funktionsprüfung wurden die Versionsänderungen in beiden Software-Repositories committed.
+
+| Repository | Release-Commit | Release-Tag |
+|---|---|---|
+| Backend | `b85a76a` | `v1.3.0` |
+| Frontend | `81142fe` | `v1.3.0` |
+
+Beide annotierten Release-Tags wurden zusammen mit den jeweiligen Release-Commits nach GitHub übertragen. Die lokalen Branches `master` waren anschließend mit `origin/master` synchronisiert. Beide Working Trees waren sauber.
+
+### 9.6 Abgrenzung zu BUG-004
+
+Die Fehlerkorrektur BUG-004 ist ebenfalls Bestandteil von Release 1.3.0. Der Anwender hat dem Abschluss auf Grundlage der erfolgreichen DEV-Abnahme, der automatisierten Regressionstests und der erfolgreichen PROD-Bereitstellung zugestimmt. Die gezielte PROD-Prüfung der Mitgliedsneuanlage wird bei der nächsten regulären Aufnahme eines Mitglieds nachgeholt. Auf die Anlage künstlicher Testmitglieder in PROD wird bewusst verzichtet.
+
+Diese Entscheidung berührt den fachlichen Abschluss von BL-009 nicht.
+
+### 9.7 Abschlussbewertung und Dokumentationsstand
+
+Die fachlichen Anforderungen von BL-009 sind umgesetzt und abgenommen. Die erforderliche PROD-Schemaangleichung ist bestätigt. Backend und Frontend wurden erfolgreich produktiv bereitgestellt. Die Betriebs- und Funktionsprüfungen waren erfolgreich. Die Rückfallmöglichkeiten sind vorbereitet.
+
+**BL-009 – Ehrungen ist am 09.12.2026 abgeschlossen.**
+
+Der gemeinsame Changelog wurde um die Produktivsetzung ergänzt und vom Anwender übernommen. Die Fortschreibung des BUG-004-Ergebnisdokuments, die Backlog-Aktualisierung, die abschließende Ergänzung des Changelog-Abschnitts Documentation und der gemeinsame Git-Abschluss der Nachdokumentation stehen noch aus.
+
+## 10. Abgrenzung und Folgearbeiten
+
+- **BL-010 Funktionen:** eigenständige Anforderung mit abweichenden fachlichen Regeln. Funktionen dürfen bei einem Mitglied für unterschiedliche Zeiträume mehrfach vorkommen.
 - **BL-011 Verteiler:** eigenständige Anforderungen und Umsetzung.
-- **BUG-002:** allgemeine Behandlung zukünftiger Datumswerte bleibt wie vereinbart zurückgestellt.
-- **BUG-004:** eigenständige Fehlerkorrektur der Formularvalidierung, Zustandsübertragung und Payload-Erzeugung; gemeinsame DEV-Version mit BL-009, gesonderte Ergebnisdokumentation (siehe Abschnitt 8.8).
-- **Stammdatenpflege Ehrungsarten:** nicht Bestandteil von BL-009. Die vorbereitete PROD-Schemaangleichung gehört dagegen zum technischen Abschluss von BL-009.
+- **BUG-002:** allgemeine Behandlung zukünftiger Datumswerte bleibt zurückgestellt.
+- **BUG-004:** eigenständige Fehlerkorrektur, ebenfalls Bestandteil von Release 1.3.0. Gesonderte Ergebnisdokumentation und gezielte PROD-Prüfung bei der nächsten regulären Mitgliedsaufnahme.
+- **BUG-005:** ESLint-Konfigurationsfehler bleibt zur gesonderten Bearbeitung offen.
+- **Stammdatenpflege Ehrungsarten:** nicht Bestandteil von BL-009.
+- **Konkurrierende Unique-Konflikte:** gezielte Behandlung im Backend bleibt ein gesonderter technischer Prüfpunkt.
+- **Recovery:** praktische Wiederherstellungsprüfung der Sicherungen bleibt offen; Erprobung der Schema-Rückfallskripte nicht nachgewiesen.
+- **Access-Kompatibilität:** erneute gesonderte Prüfung nach der PROD-Schemaangleichung nicht nachgewiesen.
+- **Betrieb:** PROD-Umgebung im laufenden Betrieb beobachten.
+- **Dokumentation:** Ergebnisdokumente und Backlog abschließend fortschreiben, Changelog vervollständigen, Änderungen committen und pushen.
 
-## 10. Versionshistorie
+Die genannten Folgearbeiten werden nicht als erledigt ausgewiesen. Sie verhindern nach der vorliegenden fachlichen und betrieblichen Abnahme nicht den Abschluss von BL-009.
+
+## 11. Versionshistorie
 
 | Version | Datum | Änderung |
 |---|---|---|
@@ -250,3 +391,4 @@ PROD blieb auch beim ergänzenden Deployment unverändert. Die ausstehende Schem
 | v0.2 | 24.11.2026 | Git-Stand, Datenbankabgleich und vorbereitete PROD-Schemaangleichung, Layoutnacharbeit, aktualisierte Test- und Abnahmeergebnisse sowie offene Abschlussarbeiten ergänzt |
 | v0.3 | 24.11.2026 | Git-Abschluss der Layoutnacharbeit, Build- und Deployment-Nachweise, Rückfallmöglichkeiten, DEV-Funktionstests und Betriebsprüfung sowie aktueller Dokumentationsstand und verbleibende PROD-Arbeiten ergänzt |
 | v0.4 | 24.11.2026 | Ergänzende BUG-004-Korrektur und Frontend-Redeployment, aktuelle Git- und Gesamtteststände, Abgrenzung der wiederholten Prüfungen sowie ESLint-Restbefund und gemeinsamer Changelog-Stand ergänzt; fachliche BL-009-Anforderungen unverändert |
+| v0.5 | 09.12.2026 | PROD-Schemaangleichung bestätigt, Release 1.3.0 produktiv bereitgestellt, Backup- und Rollback-Nachweise, PROD-Funktionsprüfung und Git-Release dokumentiert; BL-009 abgeschlossen |
